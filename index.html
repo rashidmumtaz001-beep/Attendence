@@ -157,7 +157,7 @@
     import { getFirestore, doc, onSnapshot, collection, query, setDoc, addDoc, updateDoc, deleteDoc, getDoc, where, getDocs, writeBatch, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // --- GLOBAL FIREBASE VARIABLES (MANDATORY) ---
-    // This uses the system-provided __app_id or a 'default-app-id' fallback.
+    // This correctly uses the system-provided __app_id or a 'default-app-id' fallback.
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
     const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
     const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
@@ -174,7 +174,7 @@
             console.error("Firestore DB is not initialized yet.");
             throw new Error("Firestore DB not initialized.");
         }
-        // Uses the derived appId variable for the public data path
+        // Uses the derived appId variable for the public data path (correct)
         return collection(db, 'artifacts', appId, 'public', 'data', 'students');
     };
     
@@ -200,17 +200,18 @@
 
     const initFirebase = async () => {
         try {
-            // setLogLevel('Debug'); // Enable for debugging
-            
             // Check for valid config before initialization
             if (Object.keys(firebaseConfig).length === 0) {
-                console.error("Firebase Configuration Error: __firebase_config is empty or not provided. Cannot initialize Firebase.");
-                document.getElementById('auth-status').textContent = 'Configuration Error.';
+                const errorMessage = "⚠️ Configuration Missing: Firebase settings were not loaded. This usually means the app is running outside the Canvas environment or the config failed to inject.";
+                console.error(errorMessage);
+                // Display the detailed error on the UI
+                document.getElementById('auth-status').classList.remove('text-white');
+                document.getElementById('auth-status').classList.add('text-yellow-300', 'font-bold');
+                document.getElementById('auth-status').textContent = errorMessage;
                 isAuthReady = true; 
                 return;
             }
 
-            // Log the ID being used for clarity to satisfy the user request
             console.log(`Using App ID: ${appId}`);
 
             app = initializeApp(firebaseConfig);
